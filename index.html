@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html lang="ko"><head>
+<html lang="ko">
+<head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>원사 수불대장</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&amp;family=Noto+Sans+KR:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <style>
 /* VOICE: 사무실 원사 장부 — 차분하고 숫자가 주인공
@@ -100,12 +101,14 @@ tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--soft) 45%,var(--p
 /* ---- GitHub 상태 */
 .navgh{font-size:12px;color:#9fd8b4;padding:6px 12px 0;flex:none;cursor:pointer}.navgh.bad{color:#ffb3c7}.ghst.bad{color:var(--pink);font-weight:700}
 @media(max-width:820px){.navgh{padding:0 8px}}
+/* ---- 장부 메모 한 줄 */
+td.m1{max-width:320px;min-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}td.m1 span{cursor:help}
 /* ---- 새 버전 알림 */
-.verbar{background:#e9f7ef!important;border:1px solid #8fd0a8!important;color:#0a2540!important}.verbar *{color:#0a2540}.verbar button.pri{color:#fff}
+.verbar{background:#e9f7ef!important;border:1px solid #8fd0a8!important;color:#0a2540!important}.verbar *{color:#0a2540}.verbar button.pri,.verbar button.pri *{background:#0a2540!important;color:#fff!important;border-color:#0a2540!important}
 /* ---- 최근 작업 표시 */
 .rnew td{background:#fff8db!important}.nb{display:inline-block;margin-left:6px;padding:0 6px;border-radius:8px;font-size:11px;font-weight:700;background:#ffe08a;color:#6b4e00;vertical-align:1px}.nb.ed{background:#cfe4ff;color:#0b4a8b}
 /* ---- 보기 전용 */
-.robar{background:#e8f2fb!important;border:1px solid #9cc3e6!important;color:#0a2540!important;box-shadow:none!important}.robar *{color:#0a2540!important}
+.robar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#e8f2fb;border:1px solid #c5dcf0;color:#0a2540;border-radius:10px;padding:6px 8px 6px 12px;margin:0 0 14px;font-size:13.5px}.robar span{flex:1;min-width:0;word-break:keep-all}.robar button{min-height:32px;padding:2px 10px}
 body.ro #nav a[href="#entry"],body.ro [data-er],body.ro [data-cr],body.ro [data-dr],body.ro [data-oe],body.ro [data-od],body.ro [data-pe],body.ro [data-ye],body.ro [data-yd],body.ro #newO,body.ro #pAdd,body.ro #yAdd,body.ro #bIn,body.ro #favB,body.ro #dIn,body.ro .qrow,body.ro .undo{display:none!important}
 /* ---- 화면 전환 스위치 (1안/2안 공통) ---- */
 .uisw{display:flex;align-items:center;gap:4px;margin:8px 4px 0;padding:4px;border-radius:10px;background:#ffffff14;flex:none}.uisw span{font-size:12px;color:#9fbdd8;padding:0 6px}
@@ -177,7 +180,7 @@ const blank=()=>({yarns:[],parts:[],rows:[],orders:[],alias:{...ALIAS0},issues:[
 let D=blank(),ver=0,svT;
 const flush=async()=>{clearTimeout(svT);svT=null;if(RO)return;if(!(await IDB.set('state',D)))toast('브라우저에 저장하지 못했어요. 엑셀로 백업해 주세요.')};
 const DK=['yarns','parts','rows','orders','alias','issues','seq'];let undo=[],lastJ='',noUndo=false;
-const snapJ=()=>JSON.stringify(DK.map(k=>D[k]));
+const snapJ=()=>JSON.stringify(DK.map(k=>D[k]),(k,v)=>k==='_run'?undefined:v);
 const save=()=>{ver++;if(RO){const a=JSON.parse(lastJ);if(JSON.stringify(a)!==snapJ()){DK.forEach((k,i)=>D[k]=a[i]);toast('보기 전용 파일이라 고칠 수 없어요');setTimeout(render)}return}const j=snapJ();if(lastJ&&j!==lastJ&&!noUndo){undo.push({j:lastJ,label:D.log[0]?.action||'변경'});if(undo.length>8)undo.shift()}lastJ=j;noUndo=false;clearTimeout(svT);svT=setTimeout(flush,250);autoQ();if(ghOn()){D.cfg.gh.dirty=true;ghQ()}};
 function doUndo(){const u=undo.pop();if(!u)return;const a=JSON.parse(u.j);DK.forEach((k,i)=>D[k]=a[i]);noUndo=true;log('되돌리기',u.label);save();render();toast(`"${u.label}"을(를) 되돌렸어요`)}
 addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!e.shiftKey&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||'')&&undo.length){e.preventDefault();doUndo()}});
@@ -241,7 +244,7 @@ function ysEnhance(sel){if(sel.dataset.ysd)return;sel.dataset.ysd='1';sel.style.
   lst.onmousedown=e=>{const d=e.target.closest('[data-i]');if(d){e.preventDefault();pick(+d.dataset.i)}};
   inp.onblur=()=>setTimeout(()=>{lst.hidden=true;inp.value=nameOf()},150)}
 addEventListener('scroll',e=>{if(!e.target.closest||!e.target.closest('.ysl'))$$('.ysl').forEach(l=>{if(!l.hidden&&document.activeElement!==l.previousSibling)l.hidden=true})},true);
-const autoBar=()=>fh&&autoNeed?`<div class="alertbar"><b>자동 저장이 멈춰 있어요.</b><span>크롬을 다시 열면 한 번 허락해야 저장돼요. 지금 입력하는 내용은 자동 저장 파일에 들어가지 않아요.</span><button class="pri" id="autoBarB">자동 저장 다시 켜기</button></div>`:(!fh&&window.showSaveFilePicker&&D.rows.length&&D.cfg.lastBackup!==today()&&D.cfg.autoHide!==today()&&cur!=='set'?`<div class="alertbar soft"><b>자동 저장이 꺼져 있어요.</b><span>PC가 고장 나면 데이터를 잃을 수 있어요.</span><button class="sm" id="autoBarHide">오늘은 그만 보기</button><button class="pri sm" id="autoBarSet">켜러 가기</button></div>`:'');
+const autoBar=()=>(typeof ghOn==='function'&&ghOn())?'':fh&&autoNeed?`<div class="alertbar"><b>자동 저장이 멈춰 있어요.</b><span>크롬을 다시 열면 한 번 허락해야 저장돼요. 지금 입력하는 내용은 자동 저장 파일에 들어가지 않아요.</span><button class="pri" id="autoBarB">자동 저장 다시 켜기</button></div>`:(!fh&&window.showSaveFilePicker&&D.rows.length&&D.cfg.lastBackup!==today()&&D.cfg.autoHide!==today()&&cur!=='set'?`<div class="alertbar soft"><b>자동 저장이 꺼져 있어요.</b><span>PC가 고장 나면 데이터를 잃을 수 있어요.</span><button class="sm" id="autoBarHide">오늘은 그만 보기</button><button class="pri sm" id="autoBarSet">켜러 가기</button></div>`:'');
 const V={},B={};let cur='dash';
 const isV2=()=>D.cfg.ui==='v2';
 const ICO={home:'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',plus:'M12 5v14M5 12h14',box:'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10',chart:'M4 20V10M10 20V4M16 20v-7M22 20H2',gear:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z'};
@@ -270,7 +273,7 @@ const ghPage=()=>{const [o,r]=ghCfg().repo.split('/');return `https://${o}.githu
 function ghQ(ms){clearTimeout(ghT);const now=Date.now();if(!ghFirst)ghFirst=now;const wait=ms??Math.max(0,Math.min(60000,ghFirst+300000-now));ghT=setTimeout(()=>ghSync(false),wait);ghStat()}
 async function ghApi(path,opt={},raw){const c=ghCfg(),r=await fetch(`https://api.github.com/repos/${c.repo}${path}`,{...opt,cache:'no-store',headers:{Authorization:'Bearer '+ghTok,Accept:raw?'application/vnd.github.raw':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(opt.body?{'Content-Type':'application/json'}:{})}});
   if(!r.ok){let m='';try{m=(await r.json()).message||''}catch(e){}const e=new Error(r.status===401?'토큰이 틀렸거나 기간이 끝났어요':r.status===403?'이 토큰에 쓰기 권한이 없어요 (Contents: Read and write 필요)':r.status===404?'저장소를 찾지 못했어요 (이름·권한 확인)':`GitHub 오류 ${r.status} ${m}`);e.status=r.status;throw e}return raw?r:r.json()}
-function ghData(){const d=JSON.parse(JSON.stringify(Object.fromEntries([...DK,'cfg','log'].map(k=>[k,D[k]]))));['gas','key','autoHide','gh'].forEach(k=>delete d.cfg[k]);return {v:1,at:new Date().toISOString(),co:D.cfg.company||'',by:D.cfg.cur||'',d}}
+function ghData(){const d=JSON.parse(JSON.stringify(Object.fromEntries([...DK,'cfg','log'].map(k=>[k,D[k]])),NORUN));['gas','key','autoHide','gh'].forEach(k=>delete d.cfg[k]);return {v:1,at:new Date().toISOString(),co:D.cfg.company||'',by:D.cfg.cur||'',d}}
 function ghViewer(){let h=SRC0.replace(/<script id="(seed|remote)" type="application\/json">[^<]*<\/script>\n?/g,'');const i=h.indexOf('<script>\n{\nconst SRC0');return h.slice(0,i)+'<script id="remote" type="application/json">{"src":"data.json"}<\/script>\n'+h.slice(i)}
 const b64=buf=>{const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
 async function ghPush(manual,force){if(!ghTok||RO)return false;if(!D.rows.length&&!force){if(manual)toast('이 PC에 자료가 없어서 올리지 않았어요. [GitHub에서 불러오기]를 써 주세요');return false}if(ghBusy){if(manual)toast('지금 올리는 중이에요');return false}const c=ghCfg();ghBusy=true;clearTimeout(ghT);ghFirst=0;ghSt='GitHub에 올리는 중…';ghStat();
@@ -291,12 +294,13 @@ async function ghPush(manual,force){if(!ghTok||RO)return false;if(!D.rows.length
   finally{ghBusy=false;ghStat();if(cur==='set'&&!$('#modal.on')&&!document.activeElement?.matches?.('input,textarea,select'))render()}}
 
 /* --- 여러 PC 자동 맞추기: 받기(fast-forward)·합치기(3-way) --- */
+const NORUN=(k,v)=>k==='_run'?undefined:v,jr=x=>JSON.stringify(x,NORUN);
 const ghDev=()=>({gas:D.cfg.gas,key:D.cfg.key,gh:D.cfg.gh,ui:D.cfg.ui,ysort:D.cfg.ysort,hideCols:D.cfg.hideCols,bookOrder:D.cfg.bookOrder,verSkip:D.cfg.verSkip,cur:D.cfg.cur,autoHide:D.cfg.autoHide,lastBackup:D.cfg.lastBackup,tpl:D.cfg.tpl,src:D.cfg.src});
 const unb64=t=>new TextDecoder().decode(Uint8Array.from(atob(String(t).replace(/\s/g,'')),ch=>ch.charCodeAt(0)));
 const GH_ARR=['yarns','parts','rows','orders'],GH_SHARE=['company','ceo','tel','addr','users'];
 function ghMerge3(b,l,r){const o={};
-  GH_ARR.forEach(k=>{const B=new Map((b[k]||[]).map(x=>[x.id,JSON.stringify(x)])),out=new Map((r[k]||[]).map(x=>[x.id,x]));
-    (l[k]||[]).forEach(x=>{if(!B.has(x.id)||B.get(x.id)!==JSON.stringify(x))out.set(x.id,x)});const L=new Set((l[k]||[]).map(x=>x.id));B.forEach((_,id)=>{if(!L.has(id))out.delete(id)});o[k]=[...out.values()]});
+  GH_ARR.forEach(k=>{const B=new Map((b[k]||[]).map(x=>[x.id,jr(x)])),out=new Map((r[k]||[]).map(x=>[x.id,x]));
+    (l[k]||[]).forEach(x=>{if(!B.has(x.id)||B.get(x.id)!==jr(x))out.set(x.id,x)});const L=new Set((l[k]||[]).map(x=>x.id));B.forEach((_,id)=>{if(!L.has(id))out.delete(id)});o[k]=[...out.values()]});
   const m3=(bb={},ll={},rr={},keys)=>{const out={...rr};(keys||Object.keys({...bb,...ll})).forEach(k=>{const bv=JSON.stringify(bb[k]),lv=JSON.stringify(ll[k]);if(bv!==lv){if(ll[k]===undefined)delete out[k];else out[k]=ll[k]}});return out};
   o.alias=m3(b.alias,l.alias,r.alias);o.cfg=m3(b.cfg,l.cfg,r.cfg,GH_SHARE);
   o.issues=JSON.stringify(l.issues)!==JSON.stringify(b.issues)?l.issues:r.issues;
@@ -311,9 +315,9 @@ async function ghSync(manual){if(!ghOn()||RO)return false;if(ghBusy){if(manual)t
   ghBusy=false;ghSt='';
   if(!cur||cur.sha===c.dataSha){if(c.dirty||manual)return ghPush(manual);c.err='';if(cur&&!c.ghAt){try{const j=await(await ghApi('/contents/data.json',{},true)).json();c.ghAt=j.at;c.ghBy=j.by||'';IDB.set('state',D);if(location.hash==='#set')render()}catch(e){}}ghStat();return true}
   try{ghBusy=true;ghSt='다른 PC 자료 받는 중…';ghStat();const remote=await(await ghApi('/contents/data.json',{},true)).json();if(!remote||!remote.d||!Array.isArray(remote.d.rows))throw new Error('GitHub 자료 모양이 맞지 않아요');
-    if(!c.dirty){ghBusy=false;ghSt='';const LM=new Map(D.rows.map(r=>[r.id,JSON.stringify(r)]));let nAdd=0,nCh=0;remote.d.rows.forEach(r=>{const o=LM.get(r.id);if(o===undefined)nAdd++;else if(o!==JSON.stringify(r))nCh++});const nDel=Math.max(0,D.rows.length+nAdd-remote.d.rows.length);ghAdopt(remote.d,cur.sha,false);ghCfg().ghAt=remote.at;ghCfg().ghBy=remote.by||'';log('GitHub 최신 자료 받기',`${remote.by||''} ${new Date(remote.at).toLocaleString('ko-KR')}`);c.dirty=false;clearTimeout(ghT);ghFirst=0;IDB.set('state',D);ghStat();toast(`다른 PC(${remote.by||''})에서 ${new Date(remote.at).toTimeString().slice(0,5)}에 저장한 자료를 받았어요${nAdd||nCh||nDel?` · 새 기록 ${nAdd}줄, 고친 기록 ${nCh}줄${nDel?`, 지운 기록 ${nDel}줄`:''}`:''} · 대시보드 [최근 작업]에서 볼 수 있어요`);return true}
+    if(!c.dirty){ghBusy=false;ghSt='';const LM=new Map(D.rows.map(r=>[r.id,jr(r)]));let nAdd=0,nCh=0;remote.d.rows.forEach(r=>{const o=LM.get(r.id);if(o===undefined)nAdd++;else if(o!==jr(r))nCh++});const nDel=Math.max(0,D.rows.length+nAdd-remote.d.rows.length);ghAdopt(remote.d,cur.sha,false);ghCfg().ghAt=remote.at;ghCfg().ghBy=remote.by||'';log('GitHub 최신 자료 받기',`${remote.by||''} ${new Date(remote.at).toLocaleString('ko-KR')}`);c.dirty=false;clearTimeout(ghT);ghFirst=0;IDB.set('state',D);ghStat();toast(`다른 PC(${remote.by||''})에서 ${new Date(remote.at).toTimeString().slice(0,5)}에 저장한 자료를 받았어요${nAdd||nCh||nDel?` · 새 기록 ${nAdd}줄, 고친 기록 ${nCh}줄${nDel?`, 지운 기록 ${nDel}줄`:''}`:''} · 대시보드 [최근 작업]에서 볼 수 있어요`);return true}
     let base=null;if(c.dataSha){try{const bl=await ghApi(`/git/blobs/${c.dataSha}`);base=JSON.parse(unb64(bl.content))}catch(e){base=null}}
-    const L=JSON.parse(JSON.stringify(Object.fromEntries([...DK,'cfg','log'].map(k=>[k,D[k]]))));
+    const L=JSON.parse(JSON.stringify(Object.fromEntries([...DK,'cfg','log'].map(k=>[k,D[k]])),NORUN));
     const bIds=base?new Set(base.d.rows.map(r=>r.id)):null,share=bIds&&bIds.size?L.rows.filter(r=>bIds.has(r.id)).length/bIds.size:0;
     if(!base||share<0.5){ghBusy=false;ghSt='';c.err='다른 PC와 자료가 달라요 (눌러서 정하기)';ghStat();if(manual)ghConflict(remote);return false}
     const M=ghMerge3(base.d,L,remote.d);ghBusy=false;ghSt='';ghAdopt(M,cur.sha,true);log('다른 PC 자료와 합치기',`${remote.by||''} ${new Date(remote.at).toTimeString().slice(0,5)} 저장분`);c.dirty=true;
@@ -324,7 +328,7 @@ setInterval(()=>{if(document.visibilityState==='visible'&&ghOn()&&!ghBusy&&Date.
 document.addEventListener('click',e=>{const g=e.target.closest('.ghst');if(g&&ghOn()){const c=ghCfg();if(/달라요/.test(c.err||''))ghApi('/contents/data.json',{},true).then(r=>r.json()).then(j=>ghConflict(j)).catch(()=>ghConflict());else ghSync(true)}});
 
 /* ---------- 새 버전 알림 ---------- */
-const APP_VER='2026.12.03.5';
+const APP_VER='2026.12.03.9a';
 let newVer=null;
 const verBase=()=>{try{return ghPage()}catch(e){return 'https://thkim3589-web.github.io/yarn/'}};
 async function checkVer(manual){if(RO)return;try{const r=await fetch(verBase()+'version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);const j=await r.json();
@@ -364,7 +368,14 @@ function ghCard(){const c=ghCfg();if(!ghTok||!c.on)return `<div class="card"><h2
   <p class="note" style="margin:10px 0 0">GitHub 저장소가 공개라서 주소를 아는 사람은 누구나 자료를 볼 수 있어요. 두 PC에서 입력해도 자동으로 합쳐져요. 단, 같은 줄을 두 PC에서 거의 동시에 고치면 나중에 올린 쪽이 남아요. 엑셀을 다시 넣으면 합치지 않고 어느 쪽을 쓸지 물어봐요.</p></div>`}
 function ghBind(){const g=$('#ghGo');if(g)g.onclick=ghConnect;const n=$('#ghNow');if(n)n.onclick=()=>ghSync(true);const p=$('#ghPull');if(p)p.onclick=ghPull;
   const o=$('#ghOff');if(o)o.onclick=()=>ask('GitHub 연결을 끊을까요? 이 PC에 보관된 토큰도 지워요. GitHub에 이미 올라간 자료는 그대로 남아요.',async()=>{await IDB.set('ghtok','');ghTok='';ghCfg().on=false;clearTimeout(ghT);save();render()},'연결 끊기');ghStat()}
-const roBar=()=>{const t=new Date(SEED.at);return `<div class="alertbar robar"><b>보기 전용 자료</b><span>${esc(SEED.co||'')} ${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')} 기준이에요. 여기서는 보기만 할 수 있어요.</span>${REMOTE?'<button class="sm" onclick="location.reload()">새로 불러오기</button>':''}</div>`};
+const roBar=()=>{const t=new Date(SEED.at),hm2=`${t.getMonth()+1}/${t.getDate()} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`;return `<div class="robar"><span>📄 보기 전용 · <b>${hm2}</b> 저장${SEED.by?' · '+esc(SEED.by):''}</span>${REMOTE?'<button class="sm" id="roR">↻ 새로 불러오기</button>':''}</div>`};
+let roChk=0;
+async function roRefresh(manual){if(!REMOTE||!SEED)return;roChk=Date.now();try{const r=await fetch((REMOTE.src||'data.json')+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);const j=await r.json();
+  if(j&&j.d&&j.at!==SEED.at){const keep={ui:D.cfg.ui,ysort:D.cfg.ysort,bookOrder:D.cfg.bookOrder,hideCols:D.cfg.hideCols};SEED=j;D=Object.assign(blank(),SEED.d);D.cfg=Object.assign(blank().cfg,SEED.d.cfg||{},keep);lastJ=snapJ();ver++;render();const t=new Date(j.at);toast(`새 자료를 받았어요 (${t.getMonth()+1}/${t.getDate()} ${t.toTimeString().slice(0,5)} 저장)`)}
+  else if(manual)toast('이미 최신 자료예요')}catch(e){if(manual)toast('자료를 받지 못했어요. 인터넷 연결을 확인해 주세요')}}
+document.addEventListener('click',e=>{if(e.target.closest('#roR'))roRefresh(true)});
+addEventListener('visibilitychange',()=>{if(REMOTE&&document.visibilityState==='visible'&&Date.now()-roChk>30000)roRefresh(false)});
+setInterval(()=>{if(REMOTE&&document.visibilityState==='visible')roRefresh(false)},180000);
 function shareFile(){const d=JSON.parse(JSON.stringify(Object.fromEntries([...DK,'cfg'].map(k=>[k,D[k]]))));
   ['gas','key','lastBackup','autoHide','tpl','demo','gh'].forEach(k=>delete d.cfg[k]);d.log=[];
   const seed={at:new Date().toISOString(),co:D.cfg.company||'',by:D.cfg.cur||'',d},json=JSON.stringify(seed).replace(/</g,'\\u003c');
@@ -510,7 +521,7 @@ const rMark=r=>{const now=Date.now(),e=r.ed?Date.parse(r.ed):0,a=r.by!=='가져�
 const hm=ms=>{const d=new Date(ms);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
 function rowsTable(rows,o={}){if(!rows.length)return '<p class="empty">기록이 없어요</p>';
   const n=v=>v!==''&&v!=null?fmt(v):'';
-  const C2={sup:['',r=>esc(r.sup)],price:['n',r=>r.price!==''?won(r.price)+(r.pu?'/'+esc(r.pu):''):''],pl:['',r=>esc(r.pl)],lot:['',r=>esc(r.lot)],box:['n',r=>n(r.box)],q:['n',r=>n(r.q)],cone:['n',r=>n(r.cone)],note:['',r=>esc(r.note)],wv:['',r=>esc(r.wv)],beam:['n',r=>n(r.beam)],pq:['n',r=>n(r.pq)],ends:['n',r=>n(r.ends)],use:['n',r=>n(r.use)],memo:['w',r=>esc(r.memo)],by:['',r=>esc(r.by)]};
+  const C2={sup:['',r=>esc(r.sup)],price:['n',r=>r.price!==''?won(r.price)+(r.pu?'/'+esc(r.pu):''):''],pl:['',r=>esc(r.pl)],lot:['',r=>esc(r.lot)],box:['n',r=>n(r.box)],q:['n',r=>n(r.q)],cone:['n',r=>n(r.cone)],note:['',r=>esc(r.note)],wv:['',r=>esc(r.wv)],beam:['n',r=>n(r.beam)],pq:['n',r=>n(r.pq)],ends:['n',r=>n(r.ends)],use:['n',r=>n(r.use)],memo:['m1',r=>r.memo?`<span title="${esc(r.memo)}">${esc(r.memo)}</span>`:''],by:['',r=>esc(r.by)]};
   const cols=RCOLS.filter(([k])=>colOn(k)),ed=isV2(),runCol=o.run?'<td></td>':'';
   const qi=k=>{const t=RF.find(f=>f[0]===k);if(!t||k==='by')return '';return Array.isArray(t[2])?`<select data-qk="${k}">${t[2].map(x=>`<option>${x}</option>`).join('')}</select>`:`<input data-qk="${k}" ${t[2]==='p'?'list="dl-p"':`type="${t[2]==='number'?'number':'text'}" step="any"`} value="${esc(k==='pl'?(o.quick&&o.quick.pl)||'':k==='lot'?(o.quick&&o.quick.lot)||'':'')}" placeholder="${esc(t[1].replace(/\(.*|±/g,'').trim())}">`};
   const quick=ed&&o.quick?`<tr class="qrow"><td><input data-qk="d" type="date" value="${today()}"></td>${o.yarn?'<td></td>':''}<td><span class="note">바로 입력</span></td>${cols.map(([k])=>(k==='memo'&&o.run?runCol:'')+`<td>${qi(k)}</td>`).join('')}${o.run&&!colOn('memo')?runCol:''}<td><button class="sm pri" id="qSave" data-qy="${esc(o.quick.y)}">저장 ↵</button></td></tr>`:'';
@@ -531,7 +542,7 @@ function wireRows(){
   $$('[data-dr]').forEach(b=>b.onclick=()=>{const r=D.rows.find(x=>x.id===b.dataset.dr);if(!r)return;const pair=r.link?D.rows.filter(x=>x.link===r.link):[r];
     ask(`${Y(r.y).name} ${r.d} ${kindOf(r)} 기록${pair.length>1?'(이동 짝 2줄)':''}을 삭제할까요?`,()=>{D.rows=D.rows.filter(x=>!pair.includes(x));log('기록 삭제',`${Y(r.y).name} ${r.d} ${kindOf(r)} q=${r.q} use=${r.use}`);save();render()},'삭제')})}
 function rowModal(r,isCopy){
-    modal(isCopy?`기록 복사해서 새로 입력 · ${Y(r.y).name}`:`기록 수정 · ${Y(r.y).name}`,`<div class="fgrid"><label>사종<select data-k="y" class="ys">${yOpts(r.y)}</select></label>${RF.map(([k,l,t])=>`<label>${l}${Array.isArray(t)?`<select data-k="${k}">${t.map(o=>`<option${o===r[k]?' selected':''}>${o}</option>`).join('')}</select>`:`<input data-k="${k}" ${t==='p'?'list="dl-p"':`type="${t}" step="any"`} value="${esc(r[k])}">`}</label>`).join('')}</div>${isCopy?'<p class="note">날짜는 오늘로 바꿔 두었어요. 고칠 칸만 바꾸고 저장하면 새 기록이 하나 더 생깁니다.</p>':''}${r.link?'<p class="note">이동 기록은 짝이 되는 줄의 수량을 함께 고쳐야 재고가 맞아요.</p>':''}${r.src?`<p class="note">원본 위치: ${esc(r.src)}</p>`:''}`,
+    modal(isCopy?`기록 복사해서 새로 입력 · ${Y(r.y).name}`:`기록 수정 · ${Y(r.y).name}`,`<div class="fgrid"><label>사종<select data-k="y" class="ys">${yOpts(r.y)}</select></label>${RF.map(([k,l,t])=>k==='memo'?`<label style="grid-column:1/-1">${l}<textarea data-k="memo" rows="3" style="width:100%;resize:vertical;font:inherit;line-height:1.5;padding:8px 10px">${esc(r.memo)}</textarea></label>`:`<label>${l}${Array.isArray(t)?`<select data-k="${k}">${t.map(o=>`<option${o===r[k]?' selected':''}>${o}</option>`).join('')}</select>`:`<input data-k="${k}" ${t==='p'?'list="dl-p"':`type="${t}" step="any"`} value="${esc(r[k])}">`}</label>`).join('')}</div>${isCopy?'<p class="note">날짜는 오늘로 바꿔 두었어요. 고칠 칸만 바꾸고 저장하면 새 기록이 하나 더 생깁니다.</p>':''}${r.link?'<p class="note">이동 기록은 짝이 되는 줄의 수량을 함께 고쳐야 재고가 맞아요.</p>':''}${r.src?`<p class="note">원본 위치: ${esc(r.src)}</p>`:''}`,
     [{label:'취소'},{label:'저장',cls:'pri',fn:()=>{const o={};$$('#mbox [data-k]').forEach(el=>{const k=el.dataset.k,t=RF.find(f=>f[0]===k);o[k]=t&&t[2]==='number'?nv(el.value):t&&t[2]==='p'?can(el.value):el.value.trim()});if(!o.d){toast('날짜를 넣어 주세요');return false}
       if(isCopy){const n={...r,...o,id:uid(),seq:++D.seq,by:D.cfg.cur,at:new Date().toISOString(),src:'',link:'',po:''};delete n._run;D.rows.push(n);log('기록 복사 입력',`${Y(n.y).name} ${n.d} ${kindOf(n)}`);toast('새 기록으로 저장했어요');r=n}
       else{log('기록 수정',`${Y(r.y).name} ${r.d} ${kindOf(r)} (${r.src||'직접 입력'})`);Object.assign(r,o,{ed:new Date().toISOString(),eb:D.cfg.cur})}ensurePart(r.sup,'입고처');ensurePart(r.pl,'보관처');ensurePart(r.wv,'제직공장');save();render()}}])}
@@ -1008,4 +1019,6 @@ const roInit=()=>{D=Object.assign(blank(),SEED.d);D.cfg=Object.assign(blank().cf
 if(REMOTE){fetch((REMOTE.src||'data.json')+'?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(j=>{SEED=j;roInit()}).catch(e=>{document.body.classList.add('ro');$('#view').innerHTML=`<div class="card" style="margin:24px auto;max-width:520px"><h2>자료를 불러오지 못했어요</h2><p class="note">아직 PC에서 GitHub에 저장한 적이 없거나, 인터넷 연결이 끊겼을 수 있어요. (${esc(e.message)})</p><button class="pri" onclick="location.reload()">다시 불러오기</button></div>`})}
 else if(SEED)roInit();else IDB.open().then(()=>IDB.get('state')).then(async s=>{if(s&&s.rows){D=Object.assign(blank(),s);D.cfg=Object.assign(blank().cfg,s.cfg||{})}lastJ=snapJ();await askPersist();try{ghTok=await IDB.get('ghtok')||''}catch(e){ghTok=''}if(ghOn())setTimeout(()=>ghSync(false),1500);try{fh=await IDB.get('fh');if(fh&&(await fh.queryPermission({mode:'readwrite'}))!=='granted')autoNeed=true}catch(e){fh=null}ver++;render()});
 }
-</script></body></html>
+</script>
+</body>
+</html>

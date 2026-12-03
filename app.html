@@ -108,7 +108,7 @@ td.m1{max-width:320px;min-width:160px;white-space:nowrap;overflow:hidden;text-ov
 /* ---- 최근 작업 표시 */
 .rnew td{background:#fff8db!important}.nb{display:inline-block;margin-left:6px;padding:0 6px;border-radius:8px;font-size:11px;font-weight:700;background:#ffe08a;color:#6b4e00;vertical-align:1px}.nb.ed{background:#cfe4ff;color:#0b4a8b}
 /* ---- 보기 전용 */
-.robar{background:#e8f2fb!important;border:1px solid #9cc3e6!important;color:#0a2540!important;box-shadow:none!important}.robar *{color:#0a2540!important}
+.robar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#e8f2fb;border:1px solid #c5dcf0;color:#0a2540;border-radius:10px;padding:6px 8px 6px 12px;margin:0 0 14px;font-size:13.5px}.robar span{flex:1;min-width:0;word-break:keep-all}.robar button{min-height:32px;padding:2px 10px}
 body.ro #nav a[href="#entry"],body.ro [data-er],body.ro [data-cr],body.ro [data-dr],body.ro [data-oe],body.ro [data-od],body.ro [data-pe],body.ro [data-ye],body.ro [data-yd],body.ro #newO,body.ro #pAdd,body.ro #yAdd,body.ro #bIn,body.ro #favB,body.ro #dIn,body.ro .qrow,body.ro .undo{display:none!important}
 /* ---- 화면 전환 스위치 (1안/2안 공통) ---- */
 .uisw{display:flex;align-items:center;gap:4px;margin:8px 4px 0;padding:4px;border-radius:10px;background:#ffffff14;flex:none}.uisw span{font-size:12px;color:#9fbdd8;padding:0 6px}
@@ -327,7 +327,7 @@ setInterval(()=>{if(document.visibilityState==='visible'&&ghOn()&&!ghBusy&&Date.
 document.addEventListener('click',e=>{const g=e.target.closest('.ghst');if(g&&ghOn()){const c=ghCfg();if(/달라요/.test(c.err||''))ghApi('/contents/data.json',{},true).then(r=>r.json()).then(j=>ghConflict(j)).catch(()=>ghConflict());else ghSync(true)}});
 
 /* ---------- 새 버전 알림 ---------- */
-const APP_VER='2026.12.03.9';
+const APP_VER='2026.12.03.9a';
 let newVer=null;
 const verBase=()=>{try{return ghPage()}catch(e){return 'https://thkim3589-web.github.io/yarn/'}};
 async function checkVer(manual){if(RO)return;try{const r=await fetch(verBase()+'version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);const j=await r.json();
@@ -367,7 +367,14 @@ function ghCard(){const c=ghCfg();if(!ghTok||!c.on)return `<div class="card"><h2
   <p class="note" style="margin:10px 0 0">GitHub 저장소가 공개라서 주소를 아는 사람은 누구나 자료를 볼 수 있어요. 두 PC에서 입력해도 자동으로 합쳐져요. 단, 같은 줄을 두 PC에서 거의 동시에 고치면 나중에 올린 쪽이 남아요. 엑셀을 다시 넣으면 합치지 않고 어느 쪽을 쓸지 물어봐요.</p></div>`}
 function ghBind(){const g=$('#ghGo');if(g)g.onclick=ghConnect;const n=$('#ghNow');if(n)n.onclick=()=>ghSync(true);const p=$('#ghPull');if(p)p.onclick=ghPull;
   const o=$('#ghOff');if(o)o.onclick=()=>ask('GitHub 연결을 끊을까요? 이 PC에 보관된 토큰도 지워요. GitHub에 이미 올라간 자료는 그대로 남아요.',async()=>{await IDB.set('ghtok','');ghTok='';ghCfg().on=false;clearTimeout(ghT);save();render()},'연결 끊기');ghStat()}
-const roBar=()=>{const t=new Date(SEED.at);return `<div class="alertbar robar"><b>보기 전용 자료</b><span>${esc(SEED.co||'')} ${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')} 기준이에요. 여기서는 보기만 할 수 있어요.</span>${REMOTE?'<button class="sm" onclick="location.reload()">새로 불러오기</button>':''}</div>`};
+const roBar=()=>{const t=new Date(SEED.at),hm2=`${t.getMonth()+1}/${t.getDate()} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`;return `<div class="robar"><span>📄 보기 전용 · <b>${hm2}</b> 저장${SEED.by?' · '+esc(SEED.by):''}</span>${REMOTE?'<button class="sm" id="roR">↻ 새로 불러오기</button>':''}</div>`};
+let roChk=0;
+async function roRefresh(manual){if(!REMOTE||!SEED)return;roChk=Date.now();try{const r=await fetch((REMOTE.src||'data.json')+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);const j=await r.json();
+  if(j&&j.d&&j.at!==SEED.at){const keep={ui:D.cfg.ui,ysort:D.cfg.ysort,bookOrder:D.cfg.bookOrder,hideCols:D.cfg.hideCols};SEED=j;D=Object.assign(blank(),SEED.d);D.cfg=Object.assign(blank().cfg,SEED.d.cfg||{},keep);lastJ=snapJ();ver++;render();const t=new Date(j.at);toast(`새 자료를 받았어요 (${t.getMonth()+1}/${t.getDate()} ${t.toTimeString().slice(0,5)} 저장)`)}
+  else if(manual)toast('이미 최신 자료예요')}catch(e){if(manual)toast('자료를 받지 못했어요. 인터넷 연결을 확인해 주세요')}}
+document.addEventListener('click',e=>{if(e.target.closest('#roR'))roRefresh(true)});
+addEventListener('visibilitychange',()=>{if(REMOTE&&document.visibilityState==='visible'&&Date.now()-roChk>30000)roRefresh(false)});
+setInterval(()=>{if(REMOTE&&document.visibilityState==='visible')roRefresh(false)},180000);
 function shareFile(){const d=JSON.parse(JSON.stringify(Object.fromEntries([...DK,'cfg'].map(k=>[k,D[k]]))));
   ['gas','key','lastBackup','autoHide','tpl','demo','gh'].forEach(k=>delete d.cfg[k]);d.log=[];
   const seed={at:new Date().toISOString(),co:D.cfg.company||'',by:D.cfg.cur||'',d},json=JSON.stringify(seed).replace(/</g,'\\u003c');
