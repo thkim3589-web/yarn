@@ -325,7 +325,7 @@ setInterval(()=>{if(document.visibilityState==='visible'&&ghOn()&&!ghBusy&&Date.
 document.addEventListener('click',e=>{const g=e.target.closest('.ghst');if(g&&ghOn()){const c=ghCfg();if(/달라요/.test(c.err||''))ghApi('/contents/data.json',{},true).then(r=>r.json()).then(j=>ghConflict(j)).catch(()=>ghConflict());else ghSync(true)}});
 
 /* ---------- 새 버전 알림 ---------- */
-const APP_VER='2026.12.03.7';
+const APP_VER='2026.12.03.8';
 let newVer=null;
 const verBase=()=>{try{return ghPage()}catch(e){return 'https://thkim3589-web.github.io/yarn/'}};
 async function checkVer(manual){if(RO)return;try{const r=await fetch(verBase()+'version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);const j=await r.json();
@@ -532,7 +532,7 @@ function wireRows(){
   $$('[data-dr]').forEach(b=>b.onclick=()=>{const r=D.rows.find(x=>x.id===b.dataset.dr);if(!r)return;const pair=r.link?D.rows.filter(x=>x.link===r.link):[r];
     ask(`${Y(r.y).name} ${r.d} ${kindOf(r)} 기록${pair.length>1?'(이동 짝 2줄)':''}을 삭제할까요?`,()=>{D.rows=D.rows.filter(x=>!pair.includes(x));log('기록 삭제',`${Y(r.y).name} ${r.d} ${kindOf(r)} q=${r.q} use=${r.use}`);save();render()},'삭제')})}
 function rowModal(r,isCopy){
-    modal(isCopy?`기록 복사해서 새로 입력 · ${Y(r.y).name}`:`기록 수정 · ${Y(r.y).name}`,`<div class="fgrid"><label>사종<select data-k="y" class="ys">${yOpts(r.y)}</select></label>${RF.map(([k,l,t])=>`<label>${l}${Array.isArray(t)?`<select data-k="${k}">${t.map(o=>`<option${o===r[k]?' selected':''}>${o}</option>`).join('')}</select>`:`<input data-k="${k}" ${t==='p'?'list="dl-p"':`type="${t}" step="any"`} value="${esc(r[k])}">`}</label>`).join('')}</div>${isCopy?'<p class="note">날짜는 오늘로 바꿔 두었어요. 고칠 칸만 바꾸고 저장하면 새 기록이 하나 더 생깁니다.</p>':''}${r.link?'<p class="note">이동 기록은 짝이 되는 줄의 수량을 함께 고쳐야 재고가 맞아요.</p>':''}${r.src?`<p class="note">원본 위치: ${esc(r.src)}</p>`:''}`,
+    modal(isCopy?`기록 복사해서 새로 입력 · ${Y(r.y).name}`:`기록 수정 · ${Y(r.y).name}`,`<div class="fgrid"><label>사종<select data-k="y" class="ys">${yOpts(r.y)}</select></label>${RF.map(([k,l,t])=>k==='memo'?`<label style="grid-column:1/-1">${l}<textarea data-k="memo" rows="3" style="width:100%;resize:vertical;font:inherit;line-height:1.5;padding:8px 10px">${esc(r.memo)}</textarea></label>`:`<label>${l}${Array.isArray(t)?`<select data-k="${k}">${t.map(o=>`<option${o===r[k]?' selected':''}>${o}</option>`).join('')}</select>`:`<input data-k="${k}" ${t==='p'?'list="dl-p"':`type="${t}" step="any"`} value="${esc(r[k])}">`}</label>`).join('')}</div>${isCopy?'<p class="note">날짜는 오늘로 바꿔 두었어요. 고칠 칸만 바꾸고 저장하면 새 기록이 하나 더 생깁니다.</p>':''}${r.link?'<p class="note">이동 기록은 짝이 되는 줄의 수량을 함께 고쳐야 재고가 맞아요.</p>':''}${r.src?`<p class="note">원본 위치: ${esc(r.src)}</p>`:''}`,
     [{label:'취소'},{label:'저장',cls:'pri',fn:()=>{const o={};$$('#mbox [data-k]').forEach(el=>{const k=el.dataset.k,t=RF.find(f=>f[0]===k);o[k]=t&&t[2]==='number'?nv(el.value):t&&t[2]==='p'?can(el.value):el.value.trim()});if(!o.d){toast('날짜를 넣어 주세요');return false}
       if(isCopy){const n={...r,...o,id:uid(),seq:++D.seq,by:D.cfg.cur,at:new Date().toISOString(),src:'',link:'',po:''};delete n._run;D.rows.push(n);log('기록 복사 입력',`${Y(n.y).name} ${n.d} ${kindOf(n)}`);toast('새 기록으로 저장했어요');r=n}
       else{log('기록 수정',`${Y(r.y).name} ${r.d} ${kindOf(r)} (${r.src||'직접 입력'})`);Object.assign(r,o,{ed:new Date().toISOString(),eb:D.cfg.cur})}ensurePart(r.sup,'입고처');ensurePart(r.pl,'보관처');ensurePart(r.wv,'제직공장');save();render()}}])}
