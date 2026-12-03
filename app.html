@@ -99,7 +99,7 @@ tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--soft) 45%,var(--p
 @media(max-width:820px){.app{grid-template-rows:auto 1fr;min-height:100dvh}body:not(.v2) nav.side .uisw{order:-1;margin:0 6px 0 0}body:not(.v2) nav.side .uisw span{display:none}.rt td:first-child,.rt th:first-child,.rt td:last-child,.rt th:last-child{position:static;box-shadow:none}td.w{min-width:220px}nav.side .grp{display:none}.app{grid-template-columns:1fr}nav.side{position:sticky;height:auto;flex-direction:row;overflow-x:auto;padding:8px;z-index:5}.brand{display:none}.who{margin:0;padding:0 6px;flex:none}.grid2{grid-template-columns:1fr}.form .wide{grid-column:1/-1}nav.side{align-items:center}.who select{min-height:34px;padding:4px 8px}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 /* ---- GitHub 상태 */
-.navgh{font-size:12px;color:#9fd8b4;padding:6px 12px 0;flex:none}.navgh.bad{color:#ffb3c7}.ghst.bad{color:var(--pink);font-weight:700}
+.navgh{font-size:12px;color:#9fd8b4;padding:6px 12px 0;flex:none;cursor:pointer}.navgh.bad{color:#ffb3c7}.ghst.bad{color:var(--pink);font-weight:700}
 @media(max-width:820px){.navgh{padding:0 8px}}
 /* ---- 보기 전용 */
 .robar{background:#e8f2fb!important;border:1px solid #9cc3e6!important;color:#0a2540!important;box-shadow:none!important}.robar *{color:#0a2540!important}
@@ -263,7 +263,7 @@ let ghTok='',ghT=null,ghFirst=0,ghBusy=false,ghSt='';
 const ghCfg=()=>{const d={repo:'thkim3589-web/yarn',branch:'main',on:false,last:'',dirty:false,err:'',tplAt:'',dataSha:''};if(!D.cfg.gh)D.cfg.gh={};for(const k in d)if(D.cfg.gh[k]===undefined)D.cfg.gh[k]=d[k];return D.cfg.gh};
 const ghOn=()=>!RO&&!!ghTok&&ghCfg().on;
 const ghPage=()=>{const [o,r]=ghCfg().repo.split('/');return `https://${o}.github.io/${r}/`};
-function ghQ(ms){clearTimeout(ghT);const now=Date.now();if(!ghFirst)ghFirst=now;const wait=ms??Math.max(0,Math.min(180000,ghFirst+600000-now));ghT=setTimeout(()=>ghPush(false),wait);ghStat()}
+function ghQ(ms){clearTimeout(ghT);const now=Date.now();if(!ghFirst)ghFirst=now;const wait=ms??Math.max(0,Math.min(60000,ghFirst+300000-now));ghT=setTimeout(()=>ghSync(false),wait);ghStat()}
 async function ghApi(path,opt={},raw){const c=ghCfg(),r=await fetch(`https://api.github.com/repos/${c.repo}${path}`,{...opt,cache:'no-store',headers:{Authorization:'Bearer '+ghTok,Accept:raw?'application/vnd.github.raw':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(opt.body?{'Content-Type':'application/json'}:{})}});
   if(!r.ok){let m='';try{m=(await r.json()).message||''}catch(e){}const e=new Error(r.status===401?'토큰이 틀렸거나 기간이 끝났어요':r.status===403?'이 토큰에 쓰기 권한이 없어요 (Contents: Read and write 필요)':r.status===404?'저장소를 찾지 못했어요 (이름·권한 확인)':`GitHub 오류 ${r.status} ${m}`);e.status=r.status;throw e}return raw?r:r.json()}
 function ghData(){const d=JSON.parse(JSON.stringify(Object.fromEntries([...DK,'cfg','log'].map(k=>[k,D[k]]))));['gas','key','autoHide','gh'].forEach(k=>delete d.cfg[k]);return {v:1,at:new Date().toISOString(),co:D.cfg.company||'',by:D.cfg.cur||'',d}}
@@ -282,10 +282,43 @@ async function ghPush(manual,force){if(!ghTok||RO)return false;if(!D.rows.length
       try{await ghApi(`/git/refs/heads/${c.branch}`,{method:'PATCH',body:JSON.stringify({sha:nc.sha,force:false})});if(tplKey)c.tplAt=tplKey;c.dataSha=tree[0].sha;break}catch(e){if(e.status===422&&tries<1)continue;throw e}}
     c.last=new Date().toISOString();c.err='';c.dirty=false;ghSt='';await IDB.set('state',D);if(manual)toast('GitHub에 저장했어요. 휴대폰 주소에는 1~2분 뒤 보여요');return true}
   catch(e){c.err=e.message||String(e);ghSt='';await IDB.set('state',D);
-    if(e.conflict){if(manual)ghConflict();return false}
+    if(e.conflict){ghQ(3000);return false}
     if(manual)errBox('GitHub에 올리지 못했어요',esc(c.err)+'<br>인터넷 연결과 토큰을 확인해 주세요. 자료는 이 PC에 그대로 있어요.');else ghQ(300000);return false}
   finally{ghBusy=false;ghStat();if(cur==='set'&&!$('#modal.on')&&!document.activeElement?.matches?.('input,textarea,select'))render()}}
-function ghStatText(){const c=ghCfg();if(!ghTok||!c.on)return '';if(ghSt)return ghSt;if(c.err)return '⚠ GitHub 저장 실패';if(c.dirty)return 'GitHub 올리기 대기 중';if(c.last){const t=new Date(c.last);return `GitHub ✓ ${t.toLocaleDateString('ko-KR',{month:'numeric',day:'numeric'})} ${t.toTimeString().slice(0,5)}`}return ''}
+
+/* --- 여러 PC 자동 맞추기: 받기(fast-forward)·합치기(3-way) --- */
+const ghDev=()=>({gas:D.cfg.gas,key:D.cfg.key,gh:D.cfg.gh,ui:D.cfg.ui,ysort:D.cfg.ysort,hideCols:D.cfg.hideCols,cur:D.cfg.cur,autoHide:D.cfg.autoHide,lastBackup:D.cfg.lastBackup,tpl:D.cfg.tpl,src:D.cfg.src});
+const unb64=t=>new TextDecoder().decode(Uint8Array.from(atob(String(t).replace(/\s/g,'')),ch=>ch.charCodeAt(0)));
+const GH_ARR=['yarns','parts','rows','orders'],GH_SHARE=['company','ceo','tel','addr','users'];
+function ghMerge3(b,l,r){const o={};
+  GH_ARR.forEach(k=>{const B=new Map((b[k]||[]).map(x=>[x.id,JSON.stringify(x)])),out=new Map((r[k]||[]).map(x=>[x.id,x]));
+    (l[k]||[]).forEach(x=>{if(!B.has(x.id)||B.get(x.id)!==JSON.stringify(x))out.set(x.id,x)});const L=new Set((l[k]||[]).map(x=>x.id));B.forEach((_,id)=>{if(!L.has(id))out.delete(id)});o[k]=[...out.values()]});
+  const m3=(bb={},ll={},rr={},keys)=>{const out={...rr};(keys||Object.keys({...bb,...ll})).forEach(k=>{const bv=JSON.stringify(bb[k]),lv=JSON.stringify(ll[k]);if(bv!==lv){if(ll[k]===undefined)delete out[k];else out[k]=ll[k]}});return out};
+  o.alias=m3(b.alias,l.alias,r.alias);o.cfg=m3(b.cfg,l.cfg,r.cfg,GH_SHARE);
+  o.issues=JSON.stringify(l.issues)!==JSON.stringify(b.issues)?l.issues:r.issues;
+  const lk=x=>x.at+'|'+x.action+'|'+x.detail,bl=new Set((b.log||[]).map(lk));o.log=[...(l.log||[]).filter(x=>!bl.has(lk(x))),...(r.log||[])].slice(0,800);
+  o.seq=Math.max(+l.seq||0,+r.seq||0,...o.rows.map(x=>+x.seq||0));return o}
+function ghAdopt(d,sha,dirty){const keep=ghDev();DK.forEach(k=>{if(d[k]!==undefined)D[k]=d[k]});if(d.log)D.log=d.log;D.cfg=Object.assign(blank().cfg,d.cfg||{},keep);
+  if(!D.cfg.users.includes(D.cfg.cur))D.cfg.cur=D.cfg.users[0];const c=ghCfg();noUndo=false;save();c.dataSha=sha;c.err='';if(!dirty){c.dirty=false;clearTimeout(ghT);ghFirst=0}IDB.set('state',D);render()}
+let ghLastChk=0;
+async function ghSync(manual){if(!ghOn()||RO)return false;if(ghBusy){if(manual)toast('지금 GitHub와 맞추는 중이에요');return false}const c=ghCfg();ghLastChk=Date.now();
+  let cur;try{ghBusy=true;ghSt='GitHub 확인 중…';ghStat();const ref=await ghApi(`/git/ref/heads/${c.branch}`),cm=await ghApi(`/git/commits/${ref.object.sha}`),tr=await ghApi(`/git/trees/${cm.tree.sha}`);cur=(tr.tree||[]).find(e=>e.path==='data.json')}
+  catch(e){ghBusy=false;ghSt='';c.err=e.message||String(e);ghStat();if(manual)errBox('GitHub에 연결하지 못했어요',esc(c.err));else ghQ(300000);return false}
+  ghBusy=false;ghSt='';
+  if(!cur||cur.sha===c.dataSha){if(c.dirty||manual)return ghPush(manual);c.err='';ghStat();return true}
+  try{ghBusy=true;ghSt='다른 PC 자료 받는 중…';ghStat();const remote=await(await ghApi('/contents/data.json',{},true)).json();if(!remote||!remote.d||!Array.isArray(remote.d.rows))throw new Error('GitHub 자료 모양이 맞지 않아요');
+    if(!c.dirty){ghBusy=false;ghSt='';ghAdopt(remote.d,cur.sha,false);log('GitHub 최신 자료 받기',`${remote.by||''} ${new Date(remote.at).toLocaleString('ko-KR')}`);c.dirty=false;clearTimeout(ghT);ghFirst=0;IDB.set('state',D);ghStat();toast(`다른 PC에서 저장한 최신 자료를 받았어요 (${new Date(remote.at).toTimeString().slice(0,5)} 저장)`);return true}
+    let base=null;if(c.dataSha){try{const bl=await ghApi(`/git/blobs/${c.dataSha}`);base=JSON.parse(unb64(bl.content))}catch(e){base=null}}
+    const L=JSON.parse(JSON.stringify(Object.fromEntries([...DK,'cfg','log'].map(k=>[k,D[k]]))));
+    const bIds=base?new Set(base.d.rows.map(r=>r.id)):null,share=bIds&&bIds.size?L.rows.filter(r=>bIds.has(r.id)).length/bIds.size:0;
+    if(!base||share<0.5){ghBusy=false;ghSt='';c.err='다른 PC와 자료가 달라요 (눌러서 정하기)';ghStat();if(manual)ghConflict(remote);return false}
+    const M=ghMerge3(base.d,L,remote.d);ghBusy=false;ghSt='';ghAdopt(M,cur.sha,true);log('다른 PC 자료와 합치기',`${remote.by||''} ${new Date(remote.at).toTimeString().slice(0,5)} 저장분`);c.dirty=true;
+    toast('다른 PC에서 고친 내용과 이 PC 입력을 합쳤어요. GitHub에 올릴게요');return ghPush(manual)}
+  catch(e){ghBusy=false;ghSt='';c.err=e.message||String(e);ghStat();if(manual)errBox('GitHub와 맞추지 못했어요',esc(c.err));else ghQ(300000);return false}}
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&ghOn()&&Date.now()-ghLastChk>20000)ghSync(false)});
+setInterval(()=>{if(document.visibilityState==='visible'&&ghOn()&&!ghBusy&&Date.now()-ghLastChk>110000)ghSync(false)},30000);
+document.addEventListener('click',e=>{const g=e.target.closest('.ghst');if(g&&ghOn()){const c=ghCfg();if(/달라요/.test(c.err||''))ghApi('/contents/data.json',{},true).then(r=>r.json()).then(j=>ghConflict(j)).catch(()=>ghConflict());else ghSync(true)}});
+function ghStatText(){const c=ghCfg();if(!ghTok||!c.on)return '';if(ghSt)return ghSt;if(c.err)return /달라요/.test(c.err)?'⚠ '+c.err:'⚠ GitHub 저장 실패';if(c.dirty)return 'GitHub 올리기 대기 중';if(c.last){const t=new Date(c.last);return `GitHub ✓ ${t.toLocaleDateString('ko-KR',{month:'numeric',day:'numeric'})} ${t.toTimeString().slice(0,5)}`}return ''}
 function ghStat(){const t=ghStatText();$$('.ghst').forEach(el=>{el.textContent=t;el.classList.toggle('bad',/실패/.test(t))});const n=$('#ghNow');if(n)n.disabled=ghBusy}
 function ghConflict(j){modal('GitHub 자료가 이 PC와 달라요',`<p>${j?`GitHub에 이미 자료가 있어요 (<b>${new Date(j.at).toLocaleString('ko-KR')}</b> 저장, 기록 <b>${fmt(j.d.rows.length,0)}</b>줄).`:'이 PC가 마지막으로 올린 뒤에 다른 PC(또는 사람)가 GitHub 자료를 바꿨어요.'}</p><p>어느 쪽을 쓸까요? 이 PC 자료는 기록 <b>${fmt(D.rows.length,0)}</b>줄이에요.</p>`,
   [{label:'취소'},{label:'GitHub 자료 불러오기',fn:()=>{setTimeout(ghPull);}},{label:'이 PC 자료로 덮어쓰기',cls:'pri',fn:()=>{ghPush(true,true)}}])}
@@ -308,11 +341,11 @@ function ghCard(){const c=ghCfg();if(!ghTok||!c.on)return `<div class="card"><h2
   <details><summary><b>토큰 만드는 법 (처음 한 번, PC에서)</b></summary><ol class="note" style="padding-left:18px"><li>GitHub → 오른쪽 위 사진 → <b>Settings</b> → 맨 아래 <b>Developer settings</b> → <b>Personal access tokens → Fine-grained tokens</b> → <b>Generate new token</b></li><li>Token name: 원사수불대장 · Expiration: 1년(366 days)</li><li>Repository access: <b>Only select repositories</b> → <b>${esc(c.repo.split('/')[1]||'yarn')}</b>만 선택</li><li>Permissions → Repository permissions → <b>Contents: Read and write</b></li><li><b>Generate token</b> → 나온 토큰(github_pat_…)을 복사해서 아래에 붙여 넣기</li></ol><p class="note">토큰은 이 PC 브라우저에만 보관되고 백업·내보내기 파일에는 들어가지 않아요. 채팅이나 카톡으로 보내지 마세요.</p></details>
   <div class="fgrid" style="margin-top:10px"><label>저장소<input id="ghRepo" value="${esc(c.repo)}" placeholder="아이디/저장소이름"></label><label>토큰<input id="ghTok" type="password" autocomplete="off" placeholder="github_pat_…"></label></div><div class="bar" style="margin:10px 0 0"><button class="pri" id="ghGo">연결하기</button></div></div>`;
   const t=c.last?new Date(c.last).toLocaleString('ko-KR'):'아직 없음';
-  return `<div class="card"><h2>GitHub에 저장 <span class="badge k-ok">연결됨</span></h2><p class="note" style="margin-top:0">${esc(c.repo)} · 입력하고 3분쯤 지나면 자동으로 올라가요 (계속 입력 중이면 10분마다). 휴대폰 주소: <b>${esc(ghPage())}</b></p>
+  return `<div class="card"><h2>GitHub에 저장 <span class="badge k-ok">연결됨</span></h2><p class="note" style="margin-top:0">${esc(c.repo)} · 입력하고 1분쯤 지나면 자동으로 올라가요 (계속 입력 중이면 5분마다). 다른 PC에서 저장한 내용은 앱을 열거나 이 화면으로 돌아올 때 자동으로 받아와요. 휴대폰 주소: <b>${esc(ghPage())}</b></p>
   <div class="bar" style="margin:0"><b>마지막 저장</b><span>${esc(t)}</span><span class="note ghst"></span>${c.err?`<span class="badge k-mv">실패: ${esc(c.err)}</span>`:''}</div>
   <div class="bar" style="margin:12px 0 0"><button class="pri" id="ghNow">지금 GitHub에 올리기</button><button id="ghPull">GitHub에서 불러오기</button><span class="sp"></span><button class="sm" id="ghOff">연결 끊기</button></div>
-  <p class="note" style="margin:10px 0 0">GitHub 저장소가 공개라서 주소를 아는 사람은 누구나 자료를 볼 수 있어요. 한 번에 한 PC에서만 입력해 주세요 (두 PC가 번갈아 올리면 나중에 올린 쪽으로 덮여요).</p></div>`}
-function ghBind(){const g=$('#ghGo');if(g)g.onclick=ghConnect;const n=$('#ghNow');if(n)n.onclick=()=>ghPush(true);const p=$('#ghPull');if(p)p.onclick=ghPull;
+  <p class="note" style="margin:10px 0 0">GitHub 저장소가 공개라서 주소를 아는 사람은 누구나 자료를 볼 수 있어요. 두 PC에서 입력해도 자동으로 합쳐져요. 단, 같은 줄을 두 PC에서 거의 동시에 고치면 나중에 올린 쪽이 남아요. 엑셀을 다시 넣으면 합치지 않고 어느 쪽을 쓸지 물어봐요.</p></div>`}
+function ghBind(){const g=$('#ghGo');if(g)g.onclick=ghConnect;const n=$('#ghNow');if(n)n.onclick=()=>ghSync(true);const p=$('#ghPull');if(p)p.onclick=ghPull;
   const o=$('#ghOff');if(o)o.onclick=()=>ask('GitHub 연결을 끊을까요? 이 PC에 보관된 토큰도 지워요. GitHub에 이미 올라간 자료는 그대로 남아요.',async()=>{await IDB.set('ghtok','');ghTok='';ghCfg().on=false;clearTimeout(ghT);save();render()},'연결 끊기');ghStat()}
 const roBar=()=>{const t=new Date(SEED.at);return `<div class="alertbar robar"><b>보기 전용 자료</b><span>${esc(SEED.co||'')} ${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')} 기준이에요. 여기서는 보기만 할 수 있어요.</span>${REMOTE?'<button class="sm" onclick="location.reload()">새로 불러오기</button>':''}</div>`};
 function shareFile(){const d=JSON.parse(JSON.stringify(Object.fromEntries([...DK,'cfg'].map(k=>[k,D[k]]))));
@@ -944,7 +977,7 @@ let persisted=null;
 async function askPersist(){try{if(!navigator.storage||!navigator.storage.persist)return null;persisted=await navigator.storage.persisted();if(!persisted)persisted=await navigator.storage.persist();return persisted}catch(e){return null}}
 const roInit=()=>{D=Object.assign(blank(),SEED.d);D.cfg=Object.assign(blank().cfg,SEED.d.cfg||{});lastJ=snapJ();document.body.classList.add('ro');ver++;render()};
 if(REMOTE){fetch((REMOTE.src||'data.json')+'?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(j=>{SEED=j;roInit()}).catch(e=>{document.body.classList.add('ro');$('#view').innerHTML=`<div class="card" style="margin:24px auto;max-width:520px"><h2>자료를 불러오지 못했어요</h2><p class="note">아직 PC에서 GitHub에 저장한 적이 없거나, 인터넷 연결이 끊겼을 수 있어요. (${esc(e.message)})</p><button class="pri" onclick="location.reload()">다시 불러오기</button></div>`})}
-else if(SEED)roInit();else IDB.open().then(()=>IDB.get('state')).then(async s=>{if(s&&s.rows){D=Object.assign(blank(),s);D.cfg=Object.assign(blank().cfg,s.cfg||{})}lastJ=snapJ();await askPersist();try{ghTok=await IDB.get('ghtok')||''}catch(e){ghTok=''}if(ghOn()&&D.cfg.gh.dirty)ghQ(8000);try{fh=await IDB.get('fh');if(fh&&(await fh.queryPermission({mode:'readwrite'}))!=='granted')autoNeed=true}catch(e){fh=null}ver++;render()});
+else if(SEED)roInit();else IDB.open().then(()=>IDB.get('state')).then(async s=>{if(s&&s.rows){D=Object.assign(blank(),s);D.cfg=Object.assign(blank().cfg,s.cfg||{})}lastJ=snapJ();await askPersist();try{ghTok=await IDB.get('ghtok')||''}catch(e){ghTok=''}if(ghOn())setTimeout(()=>ghSync(false),1500);try{fh=await IDB.get('fh');if(fh&&(await fh.queryPermission({mode:'readwrite'}))!=='granted')autoNeed=true}catch(e){fh=null}ver++;render()});
 }
 </script>
 </body>
