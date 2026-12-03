@@ -284,7 +284,7 @@ async function ghPush(manual,force){if(!ghTok||RO)return false;if(!D.rows.length
       const t=new Date(),msg=`자료 저장 ${today()} ${t.toTimeString().slice(0,5)} (${D.cfg.cur||''}, 기록 ${D.rows.length}줄)`;
       const nc=await ghApi('/git/commits',{method:'POST',body:JSON.stringify({message:msg,tree:nt.sha,parents:[head]})});
       try{await ghApi(`/git/refs/heads/${c.branch}`,{method:'PATCH',body:JSON.stringify({sha:nc.sha,force:false})});if(tplKey)c.tplAt=tplKey;c.dataSha=tree[0].sha;break}catch(e){if(e.status===422&&tries<1)continue;throw e}}
-    c.last=new Date().toISOString();c.err='';c.dirty=false;ghSt='';await IDB.set('state',D);if(manual)toast('GitHub에 저장했어요. 휴대폰 주소에는 1~2분 뒤 보여요');return true}
+    c.last=new Date().toISOString();c.ghAt=c.last;c.ghBy=D.cfg.cur||'';c.err='';c.dirty=false;ghSt='';await IDB.set('state',D);if(manual)toast('GitHub에 저장했어요. 휴대폰 주소에는 1~2분 뒤 보여요');return true}
   catch(e){c.err=e.message||String(e);ghSt='';await IDB.set('state',D);
     if(e.conflict){ghQ(3000);return false}
     if(manual)errBox('GitHub에 올리지 못했어요',esc(c.err)+'<br>인터넷 연결과 토큰을 확인해 주세요. 자료는 이 PC에 그대로 있어요.');else ghQ(300000);return false}
@@ -309,9 +309,9 @@ async function ghSync(manual){if(!ghOn()||RO)return false;if(ghBusy){if(manual)t
   let cur;try{ghBusy=true;ghSt='GitHub 확인 중…';ghStat();const ref=await ghApi(`/git/ref/heads/${c.branch}`),cm=await ghApi(`/git/commits/${ref.object.sha}`),tr=await ghApi(`/git/trees/${cm.tree.sha}`);cur=(tr.tree||[]).find(e=>e.path==='data.json')}
   catch(e){ghBusy=false;ghSt='';c.err=e.message||String(e);ghStat();if(manual)errBox('GitHub에 연결하지 못했어요',esc(c.err));else ghQ(300000);return false}
   ghBusy=false;ghSt='';
-  if(!cur||cur.sha===c.dataSha){if(c.dirty||manual)return ghPush(manual);c.err='';ghStat();return true}
+  if(!cur||cur.sha===c.dataSha){if(c.dirty||manual)return ghPush(manual);c.err='';if(cur&&!c.ghAt){try{const j=await(await ghApi('/contents/data.json',{},true)).json();c.ghAt=j.at;c.ghBy=j.by||'';IDB.set('state',D);if(location.hash==='#set')render()}catch(e){}}ghStat();return true}
   try{ghBusy=true;ghSt='다른 PC 자료 받는 중…';ghStat();const remote=await(await ghApi('/contents/data.json',{},true)).json();if(!remote||!remote.d||!Array.isArray(remote.d.rows))throw new Error('GitHub 자료 모양이 맞지 않아요');
-    if(!c.dirty){ghBusy=false;ghSt='';const LM=new Map(D.rows.map(r=>[r.id,JSON.stringify(r)]));let nAdd=0,nCh=0;remote.d.rows.forEach(r=>{const o=LM.get(r.id);if(o===undefined)nAdd++;else if(o!==JSON.stringify(r))nCh++});const nDel=Math.max(0,D.rows.length+nAdd-remote.d.rows.length);ghAdopt(remote.d,cur.sha,false);log('GitHub 최신 자료 받기',`${remote.by||''} ${new Date(remote.at).toLocaleString('ko-KR')}`);c.dirty=false;clearTimeout(ghT);ghFirst=0;IDB.set('state',D);ghStat();toast(`다른 PC(${remote.by||''})에서 ${new Date(remote.at).toTimeString().slice(0,5)}에 저장한 자료를 받았어요${nAdd||nCh||nDel?` · 새 기록 ${nAdd}줄, 고친 기록 ${nCh}줄${nDel?`, 지운 기록 ${nDel}줄`:''}`:''} · 대시보드 [최근 작업]에서 볼 수 있어요`);return true}
+    if(!c.dirty){ghBusy=false;ghSt='';const LM=new Map(D.rows.map(r=>[r.id,JSON.stringify(r)]));let nAdd=0,nCh=0;remote.d.rows.forEach(r=>{const o=LM.get(r.id);if(o===undefined)nAdd++;else if(o!==JSON.stringify(r))nCh++});const nDel=Math.max(0,D.rows.length+nAdd-remote.d.rows.length);ghAdopt(remote.d,cur.sha,false);ghCfg().ghAt=remote.at;ghCfg().ghBy=remote.by||'';log('GitHub 최신 자료 받기',`${remote.by||''} ${new Date(remote.at).toLocaleString('ko-KR')}`);c.dirty=false;clearTimeout(ghT);ghFirst=0;IDB.set('state',D);ghStat();toast(`다른 PC(${remote.by||''})에서 ${new Date(remote.at).toTimeString().slice(0,5)}에 저장한 자료를 받았어요${nAdd||nCh||nDel?` · 새 기록 ${nAdd}줄, 고친 기록 ${nCh}줄${nDel?`, 지운 기록 ${nDel}줄`:''}`:''} · 대시보드 [최근 작업]에서 볼 수 있어요`);return true}
     let base=null;if(c.dataSha){try{const bl=await ghApi(`/git/blobs/${c.dataSha}`);base=JSON.parse(unb64(bl.content))}catch(e){base=null}}
     const L=JSON.parse(JSON.stringify(Object.fromEntries([...DK,'cfg','log'].map(k=>[k,D[k]]))));
     const bIds=base?new Set(base.d.rows.map(r=>r.id)):null,share=bIds&&bIds.size?L.rows.filter(r=>bIds.has(r.id)).length/bIds.size:0;
@@ -324,7 +324,7 @@ setInterval(()=>{if(document.visibilityState==='visible'&&ghOn()&&!ghBusy&&Date.
 document.addEventListener('click',e=>{const g=e.target.closest('.ghst');if(g&&ghOn()){const c=ghCfg();if(/달라요/.test(c.err||''))ghApi('/contents/data.json',{},true).then(r=>r.json()).then(j=>ghConflict(j)).catch(()=>ghConflict());else ghSync(true)}});
 
 /* ---------- 새 버전 알림 ---------- */
-const APP_VER='2026.12.03.4';
+const APP_VER='2026.12.03.5';
 let newVer=null;
 const verBase=()=>{try{return ghPage()}catch(e){return 'https://thkim3589-web.github.io/yarn/'}};
 async function checkVer(manual){if(RO)return;try{const r=await fetch(verBase()+'version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);const j=await r.json();
@@ -335,7 +335,7 @@ function verModal(){const v=newVer;if(!v)return;modal('새 버전 받기',`<p><b
   [{label:'닫기'},{label:'받는 곳 열기',cls:'pri',fn:()=>{window.open(verBase()+'down.html','_blank','noopener')}}])}
 document.addEventListener('click',e=>{if(e.target.closest('#verGo')){verModal();return}if(e.target.closest('#verLater')){D.cfg.verSkip=newVer.ver+'|'+today();flush();render();return}if(e.target.closest('#verChk'))checkVer(true)});
 setTimeout(()=>checkVer(false),4000);setInterval(()=>{if(document.visibilityState==='visible')checkVer(false)},1800000);
-function ghStatText(){const c=ghCfg();if(!ghTok||!c.on)return '';if(ghSt)return ghSt;if(c.err)return /달라요/.test(c.err)?'⚠ '+c.err:'⚠ GitHub 저장 실패';if(c.dirty)return 'GitHub 올리기 대기 중';if(c.last){const t=new Date(c.last);return `GitHub ✓ ${t.toLocaleDateString('ko-KR',{month:'numeric',day:'numeric'})} ${t.toTimeString().slice(0,5)}`}return ''}
+function ghStatText(){const c=ghCfg();if(!ghTok||!c.on)return '';if(ghSt)return ghSt;if(c.err)return /달라요/.test(c.err)?'⚠ '+c.err:'⚠ GitHub 저장 실패';if(c.dirty)return 'GitHub 올리기 대기 중';if(c.ghAt){const t=new Date(c.ghAt);return `GitHub ✓ ${t.getMonth()+1}/${t.getDate()} ${t.toTimeString().slice(0,5)} 저장${c.ghBy?' · '+c.ghBy:''}`}if(c.last){const t=new Date(c.last);return `GitHub ✓ ${t.toLocaleDateString('ko-KR',{month:'numeric',day:'numeric'})} ${t.toTimeString().slice(0,5)}`}return ''}
 function ghStat(){const t=ghStatText();$$('.ghst').forEach(el=>{el.textContent=t;el.classList.toggle('bad',/실패/.test(t))});const n=$('#ghNow');if(n)n.disabled=ghBusy}
 function ghConflict(j){modal('GitHub 자료가 이 PC와 달라요',`<p>${j?`GitHub에 이미 자료가 있어요 (<b>${new Date(j.at).toLocaleString('ko-KR')}</b> 저장, 기록 <b>${fmt(j.d.rows.length,0)}</b>줄).`:'이 PC가 마지막으로 올린 뒤에 다른 PC(또는 사람)가 GitHub 자료를 바꿨어요.'}</p><p>어느 쪽을 쓸까요? 이 PC 자료는 기록 <b>${fmt(D.rows.length,0)}</b>줄이에요.</p>`,
   [{label:'취소'},{label:'GitHub 자료 불러오기',fn:()=>{setTimeout(ghPull);}},{label:'이 PC 자료로 덮어쓰기',cls:'pri',fn:()=>{ghPush(true,true)}}])}
@@ -349,7 +349,7 @@ async function ghConnect(){const tok=($('#ghTok').value||'').trim(),repo=($('#gh
 async function ghPull(pre){try{let j=pre;if(!j||!j.d){toast('GitHub에서 가져오는 중…');j=await(await ghApi('/contents/data.json',{},true)).json()}if(!j||!j.d||!Array.isArray(j.d.rows))throw new Error('data.json 모양이 맞지 않아요');const t=new Date(j.at);
   modal('GitHub에서 불러오기',`<p>GitHub에 <b>${t.toLocaleString('ko-KR')}</b>에 저장된 자료예요 (기록 <b>${fmt(j.d.rows.length,0)}</b>줄, 저장한 사람 ${esc(j.by||'-')}).</p><p>지금 이 PC 자료(기록 ${fmt(D.rows.length,0)}줄)를 <b>GitHub 자료로 바꿀까요?</b> 바꾸기 전 자료는 [되돌리기]로 돌아갈 수 있어요.</p>`,
    [{label:'취소'},{label:'GitHub 자료로 바꾸기',cls:'pri',fn:()=>{const keep={gas:D.cfg.gas,key:D.cfg.key,gh:D.cfg.gh,ui:D.cfg.ui,ysort:D.cfg.ysort,hideCols:D.cfg.hideCols};DK.forEach(k=>{if(j.d[k]!==undefined)D[k]=j.d[k]});D.log=j.d.log||D.log;D.cfg=Object.assign(blank().cfg,j.d.cfg||{},keep);D.log.unshift({at:new Date().toISOString(),by:D.cfg.cur,action:'GitHub에서 불러오기',detail:`기록 ${j.d.rows.length}줄`});
-     ghCfg().dirty=false;save();ghCfg().dirty=false;ghCfg().err='';clearTimeout(ghT);ghFirst=0;render();
+     ghCfg().dirty=false;save();ghCfg().dirty=false;ghCfg().err='';ghCfg().ghAt=j.at;ghCfg().ghBy=j.by||'';clearTimeout(ghT);ghFirst=0;render();
      ghApi(`/git/ref/heads/${ghCfg().branch}`).then(r=>ghApi(`/git/commits/${r.object.sha}`)).then(cm=>ghApi(`/git/trees/${cm.tree.sha}`)).then(tr=>{const e=(tr.tree||[]).find(x=>x.path==='data.json');if(e){ghCfg().dataSha=e.sha;IDB.set('state',D)}}).catch(()=>{});
      ghApi('/contents/original.xlsx',{},true).then(r=>r.arrayBuffer()).then(buf=>IDB.set('tpl',{name:'원본.xlsx',buf,at:today()})).then(()=>{ghCfg().tplAt='';toast('불러왔어요. 원본 엑셀 양식도 받아 왔어요')}).catch(()=>toast('불러왔어요'))}}])}
   catch(e){errBox('GitHub에서 불러오지 못했어요',esc(e.message))}}
@@ -359,7 +359,7 @@ function ghCard(){const c=ghCfg();if(!ghTok||!c.on)return `<div class="card"><h2
   <div class="fgrid" style="margin-top:10px"><label>저장소<input id="ghRepo" value="${esc(c.repo)}" placeholder="아이디/저장소이름"></label><label>토큰<input id="ghTok" type="password" autocomplete="off" placeholder="github_pat_…"></label></div><div class="bar" style="margin:10px 0 0"><button class="pri" id="ghGo">연결하기</button></div></div>`;
   const t=c.last?new Date(c.last).toLocaleString('ko-KR'):'아직 없음';
   return `<div class="card"><h2>GitHub에 저장 <span class="badge k-ok">연결됨</span></h2><p class="note" style="margin-top:0">${esc(c.repo)} · 입력하고 1분쯤 지나면 자동으로 올라가요 (계속 입력 중이면 5분마다). 다른 PC에서 저장한 내용은 앱을 열거나 이 화면으로 돌아올 때 자동으로 받아와요. 휴대폰 주소: <b>${esc(ghPage())}</b></p>
-  <div class="bar" style="margin:0"><b>마지막 저장</b><span>${esc(t)}</span><span class="note ghst"></span>${c.err?`<span class="badge k-mv">실패: ${esc(c.err)}</span>`:''}</div>
+  <div class="bar" style="margin:0"><b>GitHub 최근 저장</b><span>${c.ghAt?esc(new Date(c.ghAt).toLocaleString('ko-KR'))+(c.ghBy?` · ${esc(c.ghBy)}`:''):'확인 중…'}</span><span class="note">이 PC가 올린 시간: ${esc(t)}</span><span class="note ghst"></span>${c.err?`<span class="badge k-mv">실패: ${esc(c.err)}</span>`:''}</div>
   <div class="bar" style="margin:12px 0 0"><button class="pri" id="ghNow">지금 GitHub에 올리기</button><button id="ghPull">GitHub에서 불러오기</button><span class="sp"></span><button class="sm" id="ghOff">연결 끊기</button></div>
   <p class="note" style="margin:10px 0 0">GitHub 저장소가 공개라서 주소를 아는 사람은 누구나 자료를 볼 수 있어요. 두 PC에서 입력해도 자동으로 합쳐져요. 단, 같은 줄을 두 PC에서 거의 동시에 고치면 나중에 올린 쪽이 남아요. 엑셀을 다시 넣으면 합치지 않고 어느 쪽을 쓸지 물어봐요.</p></div>`}
 function ghBind(){const g=$('#ghGo');if(g)g.onclick=ghConnect;const n=$('#ghNow');if(n)n.onclick=()=>ghSync(true);const p=$('#ghPull');if(p)p.onclick=ghPull;
