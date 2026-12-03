@@ -101,6 +101,8 @@ tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--soft) 45%,var(--p
 /* ---- GitHub 상태 */
 .navgh{font-size:12px;color:#9fd8b4;padding:6px 12px 0;flex:none;cursor:pointer}.navgh.bad{color:#ffb3c7}.ghst.bad{color:var(--pink);font-weight:700}
 @media(max-width:820px){.navgh{padding:0 8px}}
+/* ---- 장부 메모 한 줄 */
+td.m1{max-width:320px;min-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}td.m1 span{cursor:help}
 /* ---- 새 버전 알림 */
 .verbar{background:#e9f7ef!important;border:1px solid #8fd0a8!important;color:#0a2540!important}.verbar *{color:#0a2540}.verbar button.pri,.verbar button.pri *{background:#0a2540!important;color:#fff!important;border-color:#0a2540!important}
 /* ---- 최근 작업 표시 */
@@ -325,7 +327,7 @@ setInterval(()=>{if(document.visibilityState==='visible'&&ghOn()&&!ghBusy&&Date.
 document.addEventListener('click',e=>{const g=e.target.closest('.ghst');if(g&&ghOn()){const c=ghCfg();if(/달라요/.test(c.err||''))ghApi('/contents/data.json',{},true).then(r=>r.json()).then(j=>ghConflict(j)).catch(()=>ghConflict());else ghSync(true)}});
 
 /* ---------- 새 버전 알림 ---------- */
-const APP_VER='2026.12.03.8';
+const APP_VER='2026.12.03.9';
 let newVer=null;
 const verBase=()=>{try{return ghPage()}catch(e){return 'https://thkim3589-web.github.io/yarn/'}};
 async function checkVer(manual){if(RO)return;try{const r=await fetch(verBase()+'version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);const j=await r.json();
@@ -511,7 +513,7 @@ const rMark=r=>{const now=Date.now(),e=r.ed?Date.parse(r.ed):0,a=r.by!=='가져�
 const hm=ms=>{const d=new Date(ms);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
 function rowsTable(rows,o={}){if(!rows.length)return '<p class="empty">기록이 없어요</p>';
   const n=v=>v!==''&&v!=null?fmt(v):'';
-  const C2={sup:['',r=>esc(r.sup)],price:['n',r=>r.price!==''?won(r.price)+(r.pu?'/'+esc(r.pu):''):''],pl:['',r=>esc(r.pl)],lot:['',r=>esc(r.lot)],box:['n',r=>n(r.box)],q:['n',r=>n(r.q)],cone:['n',r=>n(r.cone)],note:['',r=>esc(r.note)],wv:['',r=>esc(r.wv)],beam:['n',r=>n(r.beam)],pq:['n',r=>n(r.pq)],ends:['n',r=>n(r.ends)],use:['n',r=>n(r.use)],memo:['w',r=>esc(r.memo)],by:['',r=>esc(r.by)]};
+  const C2={sup:['',r=>esc(r.sup)],price:['n',r=>r.price!==''?won(r.price)+(r.pu?'/'+esc(r.pu):''):''],pl:['',r=>esc(r.pl)],lot:['',r=>esc(r.lot)],box:['n',r=>n(r.box)],q:['n',r=>n(r.q)],cone:['n',r=>n(r.cone)],note:['',r=>esc(r.note)],wv:['',r=>esc(r.wv)],beam:['n',r=>n(r.beam)],pq:['n',r=>n(r.pq)],ends:['n',r=>n(r.ends)],use:['n',r=>n(r.use)],memo:['m1',r=>r.memo?`<span title="${esc(r.memo)}">${esc(r.memo)}</span>`:''],by:['',r=>esc(r.by)]};
   const cols=RCOLS.filter(([k])=>colOn(k)),ed=isV2(),runCol=o.run?'<td></td>':'';
   const qi=k=>{const t=RF.find(f=>f[0]===k);if(!t||k==='by')return '';return Array.isArray(t[2])?`<select data-qk="${k}">${t[2].map(x=>`<option>${x}</option>`).join('')}</select>`:`<input data-qk="${k}" ${t[2]==='p'?'list="dl-p"':`type="${t[2]==='number'?'number':'text'}" step="any"`} value="${esc(k==='pl'?(o.quick&&o.quick.pl)||'':k==='lot'?(o.quick&&o.quick.lot)||'':'')}" placeholder="${esc(t[1].replace(/\(.*|±/g,'').trim())}">`};
   const quick=ed&&o.quick?`<tr class="qrow"><td><input data-qk="d" type="date" value="${today()}"></td>${o.yarn?'<td></td>':''}<td><span class="note">바로 입력</span></td>${cols.map(([k])=>(k==='memo'&&o.run?runCol:'')+`<td>${qi(k)}</td>`).join('')}${o.run&&!colOn('memo')?runCol:''}<td><button class="sm pri" id="qSave" data-qy="${esc(o.quick.y)}">저장 ↵</button></td></tr>`:'';
