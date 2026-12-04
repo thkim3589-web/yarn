@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html lang="ko"><head>
+<html lang="ko">
+<head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>원사 수불대장</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&amp;family=Noto+Sans+KR:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <style>
 /* VOICE: 사무실 원사 장부 — 차분하고 숫자가 주인공
@@ -327,7 +328,7 @@ setInterval(()=>{if(document.visibilityState==='visible'&&ghOn()&&!ghBusy&&Date.
 document.addEventListener('click',e=>{const g=e.target.closest('.ghst');if(g&&ghOn()){const c=ghCfg();if(/달라요/.test(c.err||''))ghApi('/contents/data.json',{},true).then(r=>r.json()).then(j=>ghConflict(j)).catch(()=>ghConflict());else ghSync(true)}});
 
 /* ---------- 새 버전 알림 ---------- */
-const APP_VER='2026.12.03.9a';
+const APP_VER='2026.12.04.1';
 let newVer=null;
 const verBase=()=>{try{return ghPage()}catch(e){return 'https://thkim3589-web.github.io/yarn/'}};
 async function checkVer(manual){if(RO)return;try{const r=await fetch(verBase()+'version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);const j=await r.json();
@@ -407,7 +408,9 @@ document.addEventListener('dblclick',e=>{if(!isV2()||RO)return;const td=e.target
 
 /* ---------- 대시보드 ---------- */
 const NOISE=/즐겨찾기|GitHub|되돌리기/;
-function recentCard(){const now=Date.now(),wk=7*86400000,L=(D.log||[]).filter(l=>!NOISE.test(l.action)&&(l.ts?now-l.ts<wk:false)),who=[...new Set(L.map(l=>l.user||l.by||'-'))];
+const logTs=l=>{if(l.ts)return +l.ts;const a=String(l.at||'');let m=a.match(/(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.?\s*(오전|오후)?\s*(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  if(m){let h=+m[5];if(m[4]==='오후'&&h<12)h+=12;if(m[4]==='오전'&&h===12)h=0;return new Date(+m[1],+m[2]-1,+m[3],h,+m[6],+(m[7]||0)).getTime()}const t=Date.parse(a);return isNaN(t)?0:t};
+function recentCard(){const now=Date.now(),wk=7*86400000,L=(D.log||[]).map(l=>({...l,ts:logTs(l)})).filter(l=>!NOISE.test(l.action)&&l.ts&&now-l.ts<wk).sort((a,b)=>b.ts-a.ts),who=[...new Set(L.map(l=>l.user||l.by||'-'))];
   const f=recentWho&&who.includes(recentWho)?L.filter(l=>(l.user||l.by||'-')===recentWho):L,show=recentAll?f:f.slice(0,12);
   if(!L.length)return `<div class="card"><h2>최근 작업 <span class="note">7일</span></h2><p class="empty">최근 7일 동안 입력·수정한 기록이 없어요</p></div>`;
   return `<div class="card"><div class="bar" style="margin:0 0 8px"><h2 style="margin:0">최근 작업 <span class="note">7일 · ${L.length}건</span></h2>${who.length>1?`<span class="seg"><button class="sm ${recentWho?'':'pri'}" data-rw="">모두</button>${who.map(w=>`<button class="sm ${recentWho===w?'pri':''}" data-rw="${esc(w)}">${esc(w)}</button>`).join('')}</span>`:''}</div>
@@ -1018,4 +1021,6 @@ const roInit=()=>{D=Object.assign(blank(),SEED.d);D.cfg=Object.assign(blank().cf
 if(REMOTE){fetch((REMOTE.src||'data.json')+'?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(j=>{SEED=j;roInit()}).catch(e=>{document.body.classList.add('ro');$('#view').innerHTML=`<div class="card" style="margin:24px auto;max-width:520px"><h2>자료를 불러오지 못했어요</h2><p class="note">아직 PC에서 GitHub에 저장한 적이 없거나, 인터넷 연결이 끊겼을 수 있어요. (${esc(e.message)})</p><button class="pri" onclick="location.reload()">다시 불러오기</button></div>`})}
 else if(SEED)roInit();else IDB.open().then(()=>IDB.get('state')).then(async s=>{if(s&&s.rows){D=Object.assign(blank(),s);D.cfg=Object.assign(blank().cfg,s.cfg||{})}lastJ=snapJ();await askPersist();try{ghTok=await IDB.get('ghtok')||''}catch(e){ghTok=''}if(ghOn())setTimeout(()=>ghSync(false),1500);try{fh=await IDB.get('fh');if(fh&&(await fh.queryPermission({mode:'readwrite'}))!=='granted')autoNeed=true}catch(e){fh=null}ver++;render()});
 }
-</script></body></html>
+</script>
+</body>
+</html>
