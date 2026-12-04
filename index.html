@@ -1,12 +1,11 @@
 <!DOCTYPE html>
-<html lang="ko">
-<head>
+<html lang="ko"><head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>원사 수불대장</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&amp;family=Noto+Sans+KR:wght@400;500;700&amp;display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <style>
 /* VOICE: 사무실 원사 장부 — 차분하고 숫자가 주인공
@@ -1019,6 +1018,4 @@ const roInit=()=>{D=Object.assign(blank(),SEED.d);D.cfg=Object.assign(blank().cf
 if(REMOTE){fetch((REMOTE.src||'data.json')+'?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(j=>{SEED=j;roInit()}).catch(e=>{document.body.classList.add('ro');$('#view').innerHTML=`<div class="card" style="margin:24px auto;max-width:520px"><h2>자료를 불러오지 못했어요</h2><p class="note">아직 PC에서 GitHub에 저장한 적이 없거나, 인터넷 연결이 끊겼을 수 있어요. (${esc(e.message)})</p><button class="pri" onclick="location.reload()">다시 불러오기</button></div>`})}
 else if(SEED)roInit();else IDB.open().then(()=>IDB.get('state')).then(async s=>{if(s&&s.rows){D=Object.assign(blank(),s);D.cfg=Object.assign(blank().cfg,s.cfg||{})}lastJ=snapJ();await askPersist();try{ghTok=await IDB.get('ghtok')||''}catch(e){ghTok=''}if(ghOn())setTimeout(()=>ghSync(false),1500);try{fh=await IDB.get('fh');if(fh&&(await fh.queryPermission({mode:'readwrite'}))!=='granted')autoNeed=true}catch(e){fh=null}ver++;render()});
 }
-</script>
-</body>
-</html>
+</script></body></html>
