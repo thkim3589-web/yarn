@@ -328,7 +328,7 @@ setInterval(()=>{if(document.visibilityState==='visible'&&ghOn()&&!ghBusy&&Date.
 document.addEventListener('click',e=>{const g=e.target.closest('.ghst');if(g&&ghOn()){const c=ghCfg();if(/달라요/.test(c.err||''))ghApi('/contents/data.json',{},true).then(r=>r.json()).then(j=>ghConflict(j)).catch(()=>ghConflict());else ghSync(true)}});
 
 /* ---------- 새 버전 알림 ---------- */
-const APP_VER='2026.12.15.1';
+const APP_VER='2026.12.15.2';
 let newVer=null;
 const verBase=()=>{try{return ghPage()}catch(e){return 'https://thkim3589-web.github.io/yarn/'}};
 async function checkVer(manual){if(RO||IN_APK)return;try{const r=await fetch(verBase()+'version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);const j=await r.json();
@@ -455,8 +455,8 @@ V.entry=()=>{const y=D.yarns.length?defY():'';if(!D.yarns.length)return `<h1>입
   const D0=`<label>날짜<input type="date" name="d" value="${today()}" required></label><label class="wide">사종<select name="y" id="eY" class="ys">${yOpts(y)}</select></label>`;
   const L=(t,inner,cls)=>`<label${cls?` class="${cls}"`:''}>${t}${inner}</label>`,N=(n,ph,req,step)=>`<input type="number" ${step?'step="any" ':''}name="${n}"${ph?` placeholder="${ph}"`:''}${req?' required':''}>`;
   const F={
-   입고:{main:`${D0}${L('입고처','<input name="sup" list="dl-p" required>')}${L('출고처(보관)','<input name="pl" list="dl-p" value="YS" required>')}${L('LOT','<input name="lot">')}${L('박스',N('box'))}${L('출고량(kg)',N('q','0',1,1),'big')}`,
-     more:`${L('콘수',N('cone','',0,1))}${L('단가',N('price'))}${L('단가 기준','<select name="pu"><option>kg</option><option>고리</option></select>')}${L('발주번호',`<select name="po"><option value="">-</option>${D.orders.filter(o=>o.sentAt&&ostat(o)!=='완료').map(o=>`<option>${esc(o.no)}</option>`).join('')}</select>`)}${L('비고','<input name="note">','wide')}`,moreT:'콘수·단가·발주번호·비고'},
+   입고:{main:`${D0}${L('입고처','<input name="sup" list="dl-p" required>')}${L('출고처(보관)','<input name="pl" list="dl-p" value="YS" required>')}${L('LOT','<input name="lot">')}${L('박스',N('box'))}${L('출고량(kg)',N('q','0',1,1),'big')}${L('단가',N('price'))}${L('단가 기준','<select name="pu"><option>kg</option><option>고리</option></select>')}`,
+     more:`${L('콘수',N('cone','',0,1))}${L('발주번호',`<select name="po"><option value="">-</option>${D.orders.filter(o=>o.sentAt&&ostat(o)!=='완료').map(o=>`<option>${esc(o.no)}</option>`).join('')}</select>`)}${L('비고','<input name="note">','wide')}`,moreT:'콘수·발주번호·비고'},
    이동:{main:`${D0}${L('보내는 곳','<select name="pl" id="ePl"></select>')}${L('LOT','<input name="lot" id="eLot" list="dl-lot" required>')}${L('받는 곳','<input name="to" list="dl-p" required>')}${L('박스',N('box'))}${L('이동량(kg)',N('q','0',1,1),'big')}`,
      more:`${L('콘수',N('cone','',0,1))}${L('메모','<input name="memo">','wide')}`,moreT:'콘수·메모'},
    소요:{main:`${D0}${L('출고처(보관)','<select name="pl" id="ePl"></select>')}${L('LOT','<input name="lot" id="eLot" list="dl-lot">')}${L('오더번호','<input name="note" placeholder="YS-5312" required>')}${L('소요량+LOSS(kg)',N('use','0',1,1),'big')}`,
