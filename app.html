@@ -328,7 +328,7 @@ setInterval(()=>{if(document.visibilityState==='visible'&&ghOn()&&!ghBusy&&Date.
 document.addEventListener('click',e=>{const g=e.target.closest('.ghst');if(g&&ghOn()){const c=ghCfg();if(/달라요/.test(c.err||''))ghApi('/contents/data.json',{},true).then(r=>r.json()).then(j=>ghConflict(j)).catch(()=>ghConflict());else ghSync(true)}});
 
 /* ---------- 새 버전 알림 ---------- */
-const APP_VER='2026.12.04.2';
+const APP_VER='2026.12.15.1';
 let newVer=null;
 const verBase=()=>{try{return ghPage()}catch(e){return 'https://thkim3589-web.github.io/yarn/'}};
 async function checkVer(manual){if(RO||IN_APK)return;try{const r=await fetch(verBase()+'version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);const j=await r.json();
@@ -455,12 +455,12 @@ V.entry=()=>{const y=D.yarns.length?defY():'';if(!D.yarns.length)return `<h1>입
   const D0=`<label>날짜<input type="date" name="d" value="${today()}" required></label><label class="wide">사종<select name="y" id="eY" class="ys">${yOpts(y)}</select></label>`;
   const L=(t,inner,cls)=>`<label${cls?` class="${cls}"`:''}>${t}${inner}</label>`,N=(n,ph,req,step)=>`<input type="number" ${step?'step="any" ':''}name="${n}"${ph?` placeholder="${ph}"`:''}${req?' required':''}>`;
   const F={
-   입고:{main:`${D0}${L('입고처','<input name="sup" list="dl-p" required>')}${L('출고처(보관)','<input name="pl" list="dl-p" value="YS" required>')}${L('LOT','<input name="lot">')}${L('출고량(kg)',N('q','0',1,1),'big')}`,
-     more:`${L('박스',N('box'))}${L('콘수',N('cone','',0,1))}${L('단가',N('price'))}${L('단가 기준','<select name="pu"><option>kg</option><option>고리</option></select>')}${L('발주번호',`<select name="po"><option value="">-</option>${D.orders.filter(o=>o.sentAt&&ostat(o)!=='완료').map(o=>`<option>${esc(o.no)}</option>`).join('')}</select>`)}${L('비고','<input name="note">','wide')}`,moreT:'박스·콘수·단가·발주번호·비고'},
-   이동:{main:`${D0}${L('보내는 곳','<select name="pl" id="ePl"></select>')}${L('LOT','<input name="lot" id="eLot" list="dl-lot" required>')}${L('받는 곳','<input name="to" list="dl-p" required>')}${L('이동량(kg)',N('q','0',1,1),'big')}`,
+   입고:{main:`${D0}${L('입고처','<input name="sup" list="dl-p" required>')}${L('출고처(보관)','<input name="pl" list="dl-p" value="YS" required>')}${L('LOT','<input name="lot">')}${L('박스',N('box'))}${L('출고량(kg)',N('q','0',1,1),'big')}`,
+     more:`${L('콘수',N('cone','',0,1))}${L('단가',N('price'))}${L('단가 기준','<select name="pu"><option>kg</option><option>고리</option></select>')}${L('발주번호',`<select name="po"><option value="">-</option>${D.orders.filter(o=>o.sentAt&&ostat(o)!=='완료').map(o=>`<option>${esc(o.no)}</option>`).join('')}</select>`)}${L('비고','<input name="note">','wide')}`,moreT:'콘수·단가·발주번호·비고'},
+   이동:{main:`${D0}${L('보내는 곳','<select name="pl" id="ePl"></select>')}${L('LOT','<input name="lot" id="eLot" list="dl-lot" required>')}${L('받는 곳','<input name="to" list="dl-p" required>')}${L('박스',N('box'))}${L('이동량(kg)',N('q','0',1,1),'big')}`,
      more:`${L('콘수',N('cone','',0,1))}${L('메모','<input name="memo">','wide')}`,moreT:'콘수·메모'},
    소요:{main:`${D0}${L('출고처(보관)','<select name="pl" id="ePl"></select>')}${L('LOT','<input name="lot" id="eLot" list="dl-lot">')}${L('오더번호','<input name="note" placeholder="YS-5312" required>')}${L('소요량+LOSS(kg)',N('use','0',1,1),'big')}`,
-     more:`${L('제직공장','<input name="wv" list="dl-p">')}${L('빔',N('beam'))}${L('수량',N('pq','',0,1))}${L('경사본수',N('ends'))}${L('메모','<input name="memo">','wide')}`,moreT:'제직공장·빔·수량·경사본수·메모'},
+     more:`${L('박스',N('box'))}${L('제직공장','<input name="wv" list="dl-p">')}${L('빔',N('beam'))}${L('수량',N('pq','',0,1))}${L('경사본수',N('ends'))}${L('메모','<input name="memo">','wide')}`,moreT:'박스·제직공장·빔·수량·경사본수·메모'},
    정리:{main:`${D0}${L('출고처(보관)','<select name="pl" id="ePl"></select>')}${L('LOT','<input name="lot" id="eLot" list="dl-lot">')}${L('증감(kg, −는 차감)',N('q','0',1,1),'big')}`,
      more:`${L('사유','<input name="memo" value="수불정리">','wide')}`,moreT:'사유'}};
   const help={일괄소요:'오더 하나에 여러 사종의 소요를 한 번에 넣습니다. 줄마다 사종·출고처·LOT·소요량을 고르세요.',입고:'입고처에서 들어온 원사를 어느 보관처(출고처)에 넣었는지 적습니다.',이동:'보낸 곳에서 빼고(−) 받는 곳에 넣는(+) 두 줄이 함께 만들어집니다.',소요:'오더에 쓴 양(소요량+LOSS)을 출고처·LOT 재고에서 뺍니다.',정리:'실사와 장부가 다를 때 차이만큼 맞춥니다.'};
@@ -492,8 +492,8 @@ B.entry=()=>{
     const yn=Y(v.y).name,before=C().ys.get(v.y)||0;eLast[etab]={...v};
     if(etab==='입고'){const q=+v.q;if(!(q>0)){toast('출고량을 입력하세요');return}const r=mk({sup:can(v.sup),pl:can(v.pl),box:nv(v.box),q,cone:nv(v.cone),price:nv(v.price),pu:v.price?v.pu:'',po:v.po,note:v.note||''});D.rows.push(r);ensurePart(r.sup,'입고처');ensurePart(r.pl,'보관처');log('입고',`${yn} ${r.pl} ${q}kg`);toast(`입고 ${fmt(q)}kg 저장`)}
     else if(etab==='이동'){const q=+v.q,to=can(v.to);if(!(q>0)||!v.pl||!to){toast('보내는 곳, 받는 곳, 이동량을 확인하세요');return}if(to===v.pl){toast('보내는 곳과 받는 곳이 같아요');return}
-      const lk=uid();D.rows.push(mk({pl:v.pl,q:-q,cone:v.cone?-v.cone:'',link:lk,wv:to,memo:v.memo||`→ ${to}`}),mk({pl:to,q,cone:nv(v.cone),link:lk,memo:v.memo||`← ${v.pl}`}));ensurePart(to,'보관처');log('이동',`${yn} ${v.pl}→${to} ${q}kg`);toast(`${v.pl} → ${to} ${fmt(q)}kg 이동 저장`)}
-    else if(etab==='소요'){const u=+v.use;if(!(u>0)||!v.pl){toast('출고처와 소요량을 확인하세요');return}const r=mk({pl:v.pl,note:String(v.note).trim(),wv:can(v.wv),beam:nv(v.beam),pq:nv(v.pq),ends:nv(v.ends),use:u,memo:v.memo||''});D.rows.push(r);ensurePart(r.wv,'제직공장');log('소요',`${yn} ${r.note} ${u}kg`);toast(`소요 ${fmt(u)}kg 저장`)}
+      const lk=uid();D.rows.push(mk({pl:v.pl,q:-q,box:v.box?-v.box:'',cone:v.cone?-v.cone:'',link:lk,wv:to,memo:v.memo||`→ ${to}`}),mk({pl:to,q,box:nv(v.box),cone:nv(v.cone),link:lk,memo:v.memo||`← ${v.pl}`}));ensurePart(to,'보관처');log('이동',`${yn} ${v.pl}→${to} ${q}kg`);toast(`${v.pl} → ${to} ${fmt(q)}kg 이동 저장`)}
+    else if(etab==='소요'){const u=+v.use;if(!(u>0)||!v.pl){toast('출고처와 소요량을 확인하세요');return}const r=mk({pl:v.pl,note:String(v.note).trim(),box:nv(v.box),wv:can(v.wv),beam:nv(v.beam),pq:nv(v.pq),ends:nv(v.ends),use:u,memo:v.memo||''});D.rows.push(r);ensurePart(r.wv,'제직공장');log('소요',`${yn} ${r.note} ${u}kg`);toast(`소요 ${fmt(u)}kg 저장`)}
     else{const q=+v.q;if(!q||!v.pl){toast('출고처와 증감을 확인하세요');return}D.rows.push(mk({pl:v.pl,q,memo:v.memo||'수불정리'}));log('재고 정리',`${yn} ${v.pl} ${q}kg`);toast('재고 정리 저장')}
     save();const after=C().ys.get(v.y)||0;eMsg=`저장했어요 · <b>${esc(yn)}</b> ${D.log[0]?esc(D.log[0].action):''} · 재고 ${fmt(before)} → <b>${fmt(after)}</b> kg`;render()}};
 
